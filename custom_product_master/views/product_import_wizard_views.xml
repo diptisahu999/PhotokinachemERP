@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wizard Form View -->
+    <record id="view_product_import_wizard_form" model="ir.ui.view">
+        <field name="name">product.import.wizard.form</field>
+        <field name="model">product.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Product Master from Excel">
+                <field name="state" invisible="1"/>
+                
+                <div invisible="state != 'draft'">
+                    <p class="text-muted">
+                        This wizard imports products from <b>Item master.xlsx</b> into Odoo Product Master.
+                        It automatically builds the multi-level category hierarchy, configures Units of Measure, maps HSN codes, and sets GST tax rates.
+                    </p>
+                    <group>
+                        <group string="Source &amp; File Selection">
+                            <field name="sheet_selection" widget="radio"/>
+                            <field name="excel_file" filename="excel_filename"/>
+                            <field name="excel_filename" invisible="1"/>
+                        </group>
+                        <group string="Import Configuration">
+                            <field name="update_existing"/>
+                            <field name="create_categories"/>
+                            <field name="apply_taxes"/>
+                        </group>
+                    </group>
+                    <p class="text-info small">
+                        * If no file is uploaded, the bundled <b>Item master.xlsx</b> in the ERP will be used automatically.
+                    </p>
+                </div>
+
+                <div invisible="state != 'done'">
+                    <div class="alert alert-success" role="alert">
+                        <h4>Import Finished Successfully</h4>
+                    </div>
+                    <group>
+                        <field name="summary_text" widget="text" nolabel="1" readonly="1" class="font-monospace"/>
+                    </group>
+                </div>
+
+                <footer>
+                    <button name="action_import_products" string="Start Import" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" invisible="state != 'draft'"/>
+                    <button string="Close" class="btn-secondary" special="cancel" invisible="state != 'done'"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Wizard Action -->
+    <record id="action_product_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Product Master</field>
+        <field name="res_model">product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu Item under Inventory -> Products -->
+    <menuitem id="menu_product_import_wizard_stock"
+              name="Import Product Master"
+              action="action_product_import_wizard"
+              parent="stock.menu_stock_inventory_control"
+              sequence="99"/>
+
+    <!-- Menu Item under Purchase -> Products -->
+    <menuitem id="menu_product_import_wizard_purchase"
+              name="Import Product Master"
+              action="action_product_import_wizard"
+              parent="purchase.menu_purchase_products"
+              sequence="99"/>
+</odoo>

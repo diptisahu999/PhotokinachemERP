@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product Template Form View Inherit -->
+    <record id="product_template_only_form_view_inherit_master" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.master</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Add Brand and Supply Type near Category/Barcode -->
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="brand_name" placeholder="e.g. PCPL, Sefar, ALPPPP"/>
+                <field name="gst_type_of_supply"/>
+            </xpath>
+
+            <!-- Add HSN Description near HSN Code if l10n_in_hsn_code exists -->
+            <xpath expr="//field[@name='l10n_in_hsn_code']" position="after">
+                <field name="l10n_in_hsn_description" placeholder="HSN / SAC Description"/>
+            </xpath>
+
+            <!-- Add ERP / Tally Hierarchy Page in notebook -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Item Master Hierarchy &amp; Sync" name="item_master_sync">
+                    <group>
+                        <group string="ERP Item Classification">
+                            <field name="item_group" readonly="1"/>
+                            <field name="item_sub_group" readonly="1"/>
+                            <field name="item_sub_group2" readonly="1"/>
+                        </group>
+                        <group string="Synchronization &amp; Reference">
+                            <field name="tally_guid" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Product (Variant) Form View Inherit -->
+    <record id="product_normal_form_view_inherit_master" model="ir.ui.view">
+        <field name="name">product.product.form.inherit.master</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="brand_name"/>
+                <field name="gst_type_of_supply"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Template Tree / List View Inherit -->
+    <record id="product_template_tree_view_inherit_master" model="ir.ui.view">
+        <field name="name">product.template.list.inherit.master</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="brand_name" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="l10n_in_hsn_code" optional="show"/>
+                <field name="gst_type_of_supply" optional="hide"/>
+                <field name="item_group" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Template Search View Inherit -->
+    <record id="product_template_search_view_inherit_master" model="ir.ui.view">
+        <field name="name">product.template.search.inherit.master</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="brand_name"/>
+                <field name="l10n_in_hsn_code"/>
+                <field name="l10n_in_hsn_description"/>
+                <field name="item_group"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter string="Brand / Make" name="group_by_brand" context="{'group_by': 'brand_name'}"/>
+                <filter string="GST Supply Type" name="group_by_supply_type" context="{'group_by': 'gst_type_of_supply'}"/>
+                <filter string="Primary Group" name="group_by_item_group" context="{'group_by': 'item_group'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
