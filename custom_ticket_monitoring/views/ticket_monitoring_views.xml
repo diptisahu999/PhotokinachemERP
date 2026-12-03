@@ -363,6 +363,18 @@
         <field name="context">{'search_default_open_tickets': 1}</field>
     </record>
 
+    <!-- Pending Verification Action -->
+    <record id="action_ticket_monitoring_pending_verify" model="ir.actions.act_window">
+        <field name="name">Pending Verification</field>
+        <field name="res_model">ticket.monitoring</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('state', '=', 'resolved')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets pending verification!</p>
+            <p>All resolved tickets awaiting EA / requester verification and closure appear here.</p>
+        </field>
+    </record>
+
     <!-- Overdue / SLA Breached Action -->
     <record id="action_ticket_monitoring_overdue" model="ir.actions.act_window">
         <field name="name">Overdue / SLA Breached Tickets</field>

@@ -24,6 +24,12 @@
               action="action_ticket_monitoring_my"
               sequence="20"/>
 
+    <menuitem id="menu_ticket_pending_verify"
+              name="✅ Pending Verification"
+              parent="menu_ticket_operations"
+              action="action_ticket_monitoring_pending_verify"
+              sequence="25"/>
+
     <menuitem id="menu_ticket_p1"
               name="🔥 Critical (P1) Tickets"
               parent="menu_ticket_operations"

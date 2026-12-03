@@ -478,20 +478,35 @@ class TicketMonitoring(models.Model):
                 ) % str(e))
 
     def _notify_completed(self, remarks=None):
-        """Send 03 TASK COMPLETION email to requester and assigned owner."""
+        """Send 03 TASK COMPLETION email:
+        - When Pending Verification (state == 'resolved'): to verification desk (ea@photokinachem.com, rkartikr148@gmail.com).
+        - When Closed (state == 'closed'): to requester and assigned owner.
+        """
         template = self.env.ref('custom_ticket_monitoring.email_template_ticket_completed', raise_if_not_found=False)
         if not template:
             return
+        verification_emails_raw = (
+            self.env['ir.config_parameter'].sudo().get_param(
+                'custom_ticket_monitoring.verification_email',
+                'ea@photokinachem.com,rkartikr148@gmail.com',
+            ) or ''
+        )
+        verification_emails = [e.strip() for e in verification_emails_raw.split(',') if e.strip()]
         for ticket in self:
             recipients = []
-            if ticket.user_id:
-                em = ticket.user_id.email or ticket.user_id.partner_id.email
-                if em and em not in recipients:
-                    recipients.append(em)
-            if ticket.owner_id:
-                em = ticket.owner_id.email or ticket.owner_id.partner_id.email
-                if em and em not in recipients:
-                    recipients.append(em)
+            if ticket.state == 'resolved' or self.env.context.get('include_ea_verification'):
+                for em in verification_emails:
+                    if em.lower() not in [r.lower() for r in recipients]:
+                        recipients.append(em)
+            else:
+                if ticket.user_id:
+                    em = ticket.user_id.email or ticket.user_id.partner_id.email
+                    if em and em not in recipients:
+                        recipients.append(em)
+                if ticket.owner_id:
+                    em = ticket.owner_id.email or ticket.owner_id.partner_id.email
+                    if em and em not in recipients:
+                        recipients.append(em)
             if not recipients:
                 continue
 
@@ -592,7 +607,7 @@ class TicketMonitoring(models.Model):
     def action_send_completion_email_manual(self):
         """Manual button to trigger and test sending the completion email (03 TASK COMPLETION)."""
         self.ensure_one()
-        self._notify_completed(remarks=self.action_taken or 'Manual Task Completion Test')
+        self.with_context(include_ea_verification=True)._notify_completed(remarks=self.action_taken or 'Manual Task Completion Test')
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
