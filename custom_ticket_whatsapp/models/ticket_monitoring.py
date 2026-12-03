@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
+import re
 import requests
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
@@ -9,6 +10,20 @@ _logger = logging.getLogger(__name__)
 
 class TicketMonitoringWhatsapp(models.Model):
     _inherit = 'ticket.monitoring'
+
+    @staticmethod
+    def _sanitize_whatsapp_param(value, fallback='N/A'):
+        """Normalize parameter text for Meta/InfiQ templates (no newlines/tabs/empty strings)."""
+        cleaned = re.sub(r'\s+', ' ', str(value or '')).strip()
+        return cleaned or fallback
+
+    def _format_local_dt(self, dt):
+        """Format a UTC datetime into the current user's local timezone (default Asia/Kolkata)."""
+        if not dt:
+            return 'N/A'
+        tz = self.env.user.tz or 'Asia/Kolkata'
+        local_dt = fields.Datetime.context_timestamp(self.with_context(tz=tz), dt)
+        return local_dt.strftime('%d-%m-%Y %H:%M')
 
     def _get_recipient_mobile(self, user):
         """Extract and sanitize mobile number from user/partner safely."""
@@ -31,6 +46,10 @@ class TicketMonitoringWhatsapp(models.Model):
             _logger.info("InfiQ WhatsApp disabled or API key missing. Skipping message for %s.", event_label)
             return False
 
+        if not template_name or not template_name.strip():
+            _logger.warning("WhatsApp template name missing for ticket %s (%s).", self.name, event_label)
+            return False
+
         if not recipient_mobile:
             _logger.warning("No valid recipient mobile for ticket %s (%s). Skipping WhatsApp.", self.name, event_label)
             return False
@@ -40,7 +59,10 @@ class TicketMonitoringWhatsapp(models.Model):
             "Content-Type": "application/json",
         }
 
-        body_parameters = [{"type": "text", "text": str(p or '')} for p in parameters]
+        body_parameters = [
+            {"type": "text", "text": self._sanitize_whatsapp_param(p)}
+            for p in parameters
+        ]
 
         payload = {
             "messaging_product": "whatsapp",
@@ -72,6 +94,9 @@ class TicketMonitoringWhatsapp(models.Model):
                 return False
         except Exception as e:
             _logger.error("Failed to send WhatsApp message via InfiQ: %s", str(e))
+            self.message_post(body=_(
+                "⚠️ <b>WhatsApp [%s] Error</b>: %s"
+            ) % (event_label, str(e)))
             return False
 
     # -------------------------------------------------------------
@@ -151,13 +176,31 @@ class TicketMonitoringWhatsapp(models.Model):
                 ticket._send_infiq_template(config.template_status, params, mob, f"Status: {new_status}")
 
     # -------------------------------------------------------------
-    # 3. COMPLETION OF TASK NOTIFICATION (Image 2 format: 03 TASK COMPLETED)
+    # 3. COMPLETION OF TASK NOTIFICATION (03 TASK COMPLETED)
     # -------------------------------------------------------------
-    def _whatsapp_notify_completed(self, remarks):
-        """Notification 3: Task completion matching 03 TASK COMPLETED format."""
+    def _whatsapp_notify_completed(self, remarks=None):
+        """Notification 3: Task completion matching 03 TASK COMPLETED 11-parameter format."""
         config = self.env['ticket.whatsapp.config'].get_config()
         if not config:
             return
+
+        verification_emails_raw = (
+            self.env['ir.config_parameter'].sudo().get_param(
+                'custom_ticket_monitoring.verification_email',
+                'ea@photokinachem.com,rkartikr148@gmail.com',
+            ) or ''
+        )
+        verification_emails = [e.strip().lower() for e in verification_emails_raw.split(',') if e.strip()]
+        ea_mobs = set()
+        if verification_emails:
+            ea_users = self.env['res.users'].sudo().search([('active', '=', True)])
+            for u in ea_users:
+                u_email = (u.email or '').strip().lower()
+                u_login = (u.login or '').strip().lower()
+                if u_email in verification_emails or u_login in verification_emails:
+                    mob = self._get_recipient_mobile(u)
+                    if mob:
+                        ea_mobs.add(mob)
 
         for ticket in self:
             recipients = set()
@@ -167,35 +210,67 @@ class TicketMonitoringWhatsapp(models.Model):
                 recipients.add(owner_mob)
             if req_mob:
                 recipients.add(req_mob)
+            if ea_mobs and (ticket.state == 'resolved' or self.env.context.get('include_ea_verification')):
+                recipients.update(ea_mobs)
 
-            start_dt = ticket.first_response_date or ticket.create_date
-            start_str = start_dt.strftime('%d-%m-%Y %H:%M') if start_dt else 'N/A'
-            finish_dt = ticket.resolved_date or ticket.closed_date or fields.Datetime.now()
-            finish_str = finish_dt.strftime('%d-%m-%Y %H:%M')
-            target_str = ticket.resolution_deadline.strftime('%d-%m-%Y %H:%M') if ticket.resolution_deadline else 'As per SLA'
-            
+            if not recipients:
+                ticket.message_post(body=_(
+                    "⚠️ <b>WhatsApp [Task Completed] Skipped</b>: No valid mobile number found for Assigned Owner or Raised By user."
+                ))
+                continue
+
+            now = fields.Datetime.now()
+            start_dt = ticket.first_response_date or ticket.create_date or now
+            finish_dt = ticket.resolved_date or ticket.closed_date or now
+            start_str = ticket._format_local_dt(start_dt)
+            finish_str = ticket._format_local_dt(finish_dt)
+            target_str = ticket._format_local_dt(ticket.resolution_deadline) if ticket.resolution_deadline else 'As per SLA'
+
             # Compute time taken
-            if start_dt and finish_dt:
+            if start_dt and finish_dt and finish_dt >= start_dt:
                 diff = finish_dt - start_dt
-                hours = diff.total_seconds() / 3600.0
-                time_taken_str = f"{hours:.1f} Hours" if hours < 24 else f"{hours / 24:.1f} Days ({hours:.1f} Hours)"
+                hours = max(0.1, round(diff.total_seconds() / 3600.0, 1))
+                days = round(hours / 24.0, 1)
+                time_taken_str = f"{hours} Hours" if hours < 24 else f"{days} Days ({hours} Hours)"
             else:
                 time_taken_str = f"{ticket.resolution_duration_hours:.1f} Hours" if ticket.resolution_duration_hours else 'On schedule'
 
+            # Hold / Delay & Performance
+            if ticket.resolution_deadline and finish_dt > ticket.resolution_deadline:
+                delay_diff = finish_dt - ticket.resolution_deadline
+                delay_hours = round(delay_diff.total_seconds() / 3600.0, 1)
+                hold_delay_str = f"{delay_hours} Hours delay"
+                perf_str = "Delayed"
+            else:
+                hold_delay_str = "None (0h)"
+                perf_str = "On time"
+
             from_to_str = f"{ticket.origin_department_id.name or 'N/A'} / {ticket.assigned_department_id.name or 'N/A'}"
+            completed_by_str = ticket.env.user.name or ticket.owner_id.name or 'Assignee'
             solution_str = ticket.action_taken or remarks or 'Resolution verified and implemented'
-            final_remarks_str = remarks or ticket.requester_feedback or 'Task completed within SLA'
+            default_remark = 'Task completed within SLA' if perf_str == 'On time' else 'Completed past SLA deadline'
+            extra_remark = remarks if (remarks and remarks != ticket.action_taken) else False
+            final_remarks_str = (
+                ticket.requester_feedback
+                or ticket.hold_reason
+                or ticket.root_cause
+                or ticket.capa_action
+                or extra_remark
+                or default_remark
+            )
 
             params = [
-                f"{ticket.name} / {ticket.subject or 'Task'}",       # {{1}} Task ID / Title
-                ticket.owner_id.name or ticket.env.user.name or 'N/A', # {{2}} Completed by
-                from_to_str,                                         # {{3}} From / To
-                start_str,                                           # {{4}} Actual start
-                finish_str,                                          # {{5}} Actual finish
-                target_str,                                          # {{6}} Target
-                time_taken_str,                                      # {{7}} Time taken
-                solution_str,                                        # {{8}} Solution
-                final_remarks_str,                                   # {{9}} Delay reason / Final remarks
+                f"{ticket.name} / {ticket.subject or 'Task'}",  # {{1}} Task ID / Title
+                completed_by_str,                               # {{2}} Completed by
+                from_to_str,                                    # {{3}} From / To
+                start_str,                                      # {{4}} Actual start
+                finish_str,                                     # {{5}} Actual finish
+                target_str,                                     # {{6}} Target
+                time_taken_str,                                 # {{7}} Time taken
+                hold_delay_str,                                 # {{8}} Hold / Delay
+                perf_str,                                       # {{9}} Performance
+                solution_str,                                   # {{10}} Solution
+                final_remarks_str,                              # {{11}} Delay reason / Final remarks
             ]
 
             for mob in recipients:
@@ -273,7 +348,9 @@ class TicketMonitoringWhatsapp(models.Model):
     def action_send_whatsapp_completion_manual(self):
         """Manual trigger to send WhatsApp Completion alert."""
         self.ensure_one()
-        self._whatsapp_notify_completed(self.action_taken or self.requester_feedback or 'Completion alert manually triggered')
+        self.with_context(include_ea_verification=True)._whatsapp_notify_completed(
+            self.action_taken or self.requester_feedback or 'Completion alert manually triggered'
+        )
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',

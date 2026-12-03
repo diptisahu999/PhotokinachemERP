@@ -36,7 +36,7 @@
                             <field name="template_status" placeholder="e.g. ticket_status_update"/>
                         </group>
                         <group>
-                            <field name="template_completed" placeholder="e.g. ticket_completed"/>
+                            <field name="template_completed" placeholder="e.g. erp_pcpl_task_completed"/>
                         </group>
                     </group>
 

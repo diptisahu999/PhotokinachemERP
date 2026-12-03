@@ -46,7 +46,7 @@ class TicketWhatsappConfig(models.Model):
     )
     template_completed = fields.Char(
         string='3) Completion Template Name',
-        default='pcpl_task_completed',
+        default='erp_pcpl_task_completed',
         required=True,
         help="Meta-approved template name in InfiQ for task resolution & closure."
     )
@@ -64,10 +64,11 @@ class TicketWhatsappConfig(models.Model):
                 UPDATE ticket_whatsapp_config 
                 SET api_key = 'isk_live_kuE6dyNqjfFcrM4UNCfUUfF4zFDotlTod3bVwyhbvD0',
                     template_status = 'ticket_task_status_update',
-                    template_completed = 'pcpl_task_completed'
+                    template_completed = 'erp_pcpl_task_completed'
                 WHERE template_status = 'ticket_status_update' 
                    OR template_status IS NULL 
-                   OR template_completed = 'ticket_completed'
+                   OR template_completed IN ('ticket_completed', 'pcpl_task_completed')
+                   OR template_completed IS NULL
                    OR api_key IS NULL 
                    OR api_key = '';
             """)
