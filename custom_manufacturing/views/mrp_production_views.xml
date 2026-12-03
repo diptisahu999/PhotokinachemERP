@@ -82,4 +82,24 @@
         </field>
     </record>
 
+    <!-- Inherit MO Work Orders Inline List View: Step #, RM Link, Target/Actual RPM, Instructions -->
+    <record id="mrp_production_workorder_tree_editable_view_mo_form_inherit_custom" model="ir.ui.view">
+        <field name="name">mrp.production.work.order.list.editable.inherit.custom</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_tree_editable_view_mo_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="step_number" string="Step #" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='workcenter_id']" position="after">
+                <field name="rm_component_summary" string="RM Code / Qty" optional="show"/>
+                <field name="rpm" string="Target RPM" optional="show"/>
+                <field name="actual_rpm" string="Actual RPM" optional="show" readonly="state in ['cancel', 'done']"/>
+            </xpath>
+            <xpath expr="//field[@name='duration']" position="after">
+                <field name="step_instruction" string="Instructions" optional="show" readonly="state in ['cancel', 'done']"/>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields, api
+import re
+from odoo import models, fields, api, _
 
 
 class MrpBom(models.Model):
@@ -28,6 +29,42 @@ class MrpBom(models.Model):
         store=True,
         help='Manufacturing cost per finished unit (Total BoM Cost / BoM Quantity).',
     )
+
+    total_operation_duration = fields.Float(
+        string='Total Process Duration (min)',
+        compute='_compute_total_operation_duration',
+        store=True,
+        help='Sum of manual durations (in minutes) across all process operations in this BoM.',
+    )
+
+    @api.depends('operation_ids.time_cycle_manual', 'operation_ids.time_cycle')
+    def _compute_total_operation_duration(self):
+        for bom in self:
+            bom.total_operation_duration = sum(
+                op.time_cycle_manual if op.time_mode == 'manual' else op.time_cycle
+                for op in bom.operation_ids
+            )
+
+    def action_sync_operation_rm_and_sequence(self):
+        """Number operation sequences 1, 2, 3... and auto-link matching RM components to operations."""
+        for bom in self:
+            ops = bom.operation_ids.sorted(key=lambda o: (o.sequence, o.id))
+            for idx, op in enumerate(ops, start=1):
+                if op.sequence != idx:
+                    op.sequence = idx
+            unlinked_lines = bom.bom_line_ids.filtered(lambda l: not l.operation_id and l.product_id)
+            for line in unlinked_lines:
+                code = (line.product_id.default_code or '').strip()
+                name = (line.product_id.name or '').strip()
+                matched_op = False
+                if code:
+                    code_re = re.compile(r'(?<![A-Za-z0-9])' + re.escape(code) + r'(?![A-Za-z0-9])', re.IGNORECASE)
+                    matched_op = ops.filtered(lambda o: code_re.search(o.name or ''))[:1]
+                if not matched_op and name:
+                    matched_op = ops.filtered(lambda o: name.lower() in (o.name or '').lower())[:1]
+                if matched_op:
+                    line.operation_id = matched_op.id
+        return True
 
     @api.depends('company_id')
     def _compute_currency_id(self):
@@ -97,3 +134,78 @@ class MrpBomLine(models.Model):
     def _compute_total_cost(self):
         for line in self:
             line.total_cost = (line.product_qty or 0.0) * (line.cost or 0.0)
+
+
+class MrpRoutingWorkcenter(models.Model):
+    _inherit = 'mrp.routing.workcenter'
+
+    step_number = fields.Integer(
+        string='Step #',
+        compute='_compute_step_number',
+        help='1-based sequential order of this step in the Bill of Materials.',
+    )
+    rpm = fields.Integer(
+        string='RPM',
+        default=0,
+        tracking=True,
+        help='Target agitator / mixer RPM for this step.',
+    )
+    bom_line_ids = fields.One2many(
+        'mrp.bom.line',
+        'operation_id',
+        string='Linked RM Components',
+        help='Raw material components added or consumed during this step.',
+    )
+    rm_component_summary = fields.Char(
+        string='RM Code / Desired Qty',
+        compute='_compute_rm_component_summary',
+        help='Summary of linked Raw Materials and their desired batch quantities.',
+    )
+    step_instruction = fields.Text(
+        string='Step Instructions',
+        tracking=True,
+        help='Step-level mixing / processing instructions linked to this operation and RM.',
+    )
+
+    @api.depends('sequence', 'bom_id.operation_ids', 'bom_id.operation_ids.sequence')
+    def _compute_step_number(self):
+        for op in self:
+            if not op.bom_id:
+                op.step_number = 1
+                continue
+            ordered = op.bom_id.operation_ids.sorted(
+                key=lambda o: (o.sequence, o.id if isinstance(o.id, int) else 999999999)
+            )
+            step_map = {o.id: idx for idx, o in enumerate(ordered, start=1)}
+            op.step_number = step_map.get(op.id, len(ordered))
+
+    @api.depends('bom_line_ids', 'bom_line_ids.product_id', 'bom_line_ids.product_qty', 'bom_line_ids.product_uom_id')
+    def _compute_rm_component_summary(self):
+        for op in self:
+            parts = []
+            for line in op.bom_line_ids:
+                if not line.product_id:
+                    continue
+                code = line.product_id.default_code or line.product_id.name
+                uom_name = line.product_uom_id.name if line.product_uom_id else ''
+                parts.append(f"{code} ({line.product_qty:g} {uom_name})".strip())
+            op.rm_component_summary = ', '.join(parts) if parts else ''
+
+    @api.onchange('time_cycle_manual')
+    def _onchange_time_cycle_manual(self):
+        for op in self:
+            if op.time_mode != 'manual':
+                op.time_mode = 'manual'
+
+    def action_open_operation_record(self):
+        """Open this operation step in a modal form to edit linked RM components and instructions."""
+        self.ensure_one()
+        return {
+            'name': _('Process Step Details'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'mrp.routing.workcenter',
+            'view_mode': 'form',
+            'res_id': self.id,
+            'target': 'new',
+            'context': {'bom_id_invisible': True, 'default_bom_id': self.bom_id.id},
+        }

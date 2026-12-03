@@ -55,3 +55,68 @@ class MrpProduction(models.Model):
                     qty = move.quantity if (order.state == 'done' and move.quantity) else move.product_uom_qty
                     move.total_price = (move.unit_price or 0.0) * (qty or 0.0)
             order._compute_total_component_cost()
+
+
+class MrpWorkorder(models.Model):
+    _inherit = 'mrp.workorder'
+
+    step_number = fields.Integer(
+        string='Step #',
+        compute='_compute_step_number',
+        help='1-based sequential order of this step in the Manufacturing Order.',
+    )
+    rpm = fields.Integer(
+        string='Target RPM',
+        compute='_compute_process_params',
+        store=True,
+        readonly=False,
+        help='Target RPM copied from the BoM operation step.',
+    )
+    actual_rpm = fields.Integer(
+        string='Actual RPM',
+        default=0,
+        help='Actual RPM observed/recorded during batch execution.',
+    )
+    step_instruction = fields.Text(
+        string='Instructions',
+        compute='_compute_process_params',
+        store=True,
+        readonly=False,
+        help='Step-level mixing / process instructions copied from the BoM operation.',
+    )
+    rm_component_summary = fields.Char(
+        string='RM Code / Qty',
+        compute='_compute_rm_component_summary',
+        help='Raw materials and quantities to consume at this step.',
+    )
+
+    @api.depends('sequence', 'production_id.workorder_ids', 'production_id.workorder_ids.sequence')
+    def _compute_step_number(self):
+        for wo in self:
+            if not wo.production_id:
+                wo.step_number = 1
+                continue
+            ordered = wo.production_id.workorder_ids.sorted(
+                key=lambda w: (w.sequence, w.id if isinstance(w.id, int) else 999999999)
+            )
+            step_map = {w.id: idx for idx, w in enumerate(ordered, start=1)}
+            wo.step_number = step_map.get(wo.id, len(ordered))
+
+    @api.depends('operation_id', 'operation_id.rpm', 'operation_id.step_instruction')
+    def _compute_process_params(self):
+        for wo in self:
+            if wo.operation_id:
+                if not wo.rpm:
+                    wo.rpm = wo.operation_id.rpm
+                if not wo.step_instruction:
+                    wo.step_instruction = wo.operation_id.step_instruction
+
+    @api.depends('move_raw_ids', 'move_raw_ids.product_id', 'move_raw_ids.product_uom_qty', 'move_raw_ids.product_uom', 'operation_id.rm_component_summary')
+    def _compute_rm_component_summary(self):
+        for wo in self:
+            parts = []
+            for move in wo.move_raw_ids.filtered(lambda m: m.state != 'cancel' and m.product_id):
+                code = move.product_id.default_code or move.product_id.name
+                uom_name = move.product_uom.name if move.product_uom else ''
+                parts.append(f"{code} ({move.product_uom_qty:g} {uom_name})".strip())
+            wo.rm_component_summary = ', '.join(parts) if parts else (wo.operation_id.rm_component_summary or '')

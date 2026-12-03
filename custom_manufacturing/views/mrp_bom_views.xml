@@ -56,6 +56,85 @@
                     </group>
                 </group>
             </xpath>
+
+            <!-- 4. Show Consumed in Operation on Components tab by default -->
+            <xpath expr="//field[@name='bom_line_ids']//list//field[@name='operation_id']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+
+            <!-- 5. Process Summary & Auto-Link RM button below Operations table -->
+            <xpath expr="//field[@name='operation_ids']" position="after">
+                <group class="mt-2" invisible="operation_ids.length == 0">
+                    <group>
+                        <button name="action_sync_operation_rm_and_sequence"
+                                type="object"
+                                string="Auto-Link RM &amp; Number Steps"
+                                class="btn btn-secondary btn-sm"
+                                icon="fa-link"
+                                help="Number steps 1, 2, 3... and link matching RM codes from Components to each Operation step"/>
+                    </group>
+                    <group class="oe_subtotal_footer oe_right">
+                        <field name="total_operation_duration"
+                               string="Total Process Duration (min)"
+                               widget="float_time"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit BoM Operations Inline List View: Editable Duration, Step #, RM Link, RPM, Instructions -->
+    <record id="mrp_routing_workcenter_bom_tree_view_inherit_custom" model="ir.ui.view">
+        <field name="name">mrp.routing.workcenter.bom.list.inherit.custom</field>
+        <field name="model">mrp.routing.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_routing_workcenter_bom_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="editable">bottom</attribute>
+            </xpath>
+            <xpath expr="//field[@name='sequence']" position="after">
+                <field name="step_number" string="Step #" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='workcenter_id']" position="after">
+                <field name="rm_component_summary" string="RM Code / Desired Qty" optional="show"/>
+                <field name="rpm" string="RPM"/>
+            </xpath>
+            <xpath expr="//field[@name='time_cycle']" position="replace">
+                <field name="time_mode" column_invisible="True"/>
+                <field name="time_cycle_manual" widget="float_time" string="Duration (minutes)" sum="Total Duration"/>
+            </xpath>
+            <xpath expr="//field[@name='time_total']" position="after">
+                <field name="step_instruction" string="Step Instructions" optional="show"/>
+                <button name="action_open_operation_record"
+                        type="object"
+                        icon="fa-external-link"
+                        title="Open Step Details / Link RM"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Operation Form View: Sequence, RPM, Step Instructions, and Linked RM Components -->
+    <record id="mrp_routing_workcenter_form_view_inherit_custom" model="ir.ui.view">
+        <field name="name">mrp.routing.workcenter.form.inherit.custom</field>
+        <field name="model">mrp.routing.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_routing_workcenter_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='workcenter_id']" position="after">
+                <field name="sequence" string="Sequence"/>
+                <field name="rpm" string="Target RPM"/>
+            </xpath>
+            <xpath expr="//sheet/group" position="after">
+                <group string="Step Instructions &amp; Linked RM Components">
+                    <field name="step_instruction" colspan="2" placeholder="Enter mixing instructions, hold notes, temperature or agitation details..."/>
+                    <field name="bom_line_ids" colspan="2" domain="[('bom_id', '=', bom_id)]" context="{'default_bom_id': bom_id}">
+                        <list editable="bottom">
+                            <field name="product_id" string="RM / Component"/>
+                            <field name="product_qty" string="Desired Qty"/>
+                            <field name="product_uom_id" string="UoM" groups="uom.group_uom"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
         </field>
     </record>
 
