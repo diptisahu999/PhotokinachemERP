@@ -392,6 +392,28 @@ class TicketMonitoring(models.Model):
             if stage:
                 t.stage_id = stage.id
 
+    @api.model
+    def _get_public_base_url(self):
+        """Return the public ERP URL for emailed links (never localhost/127.0.0.1)."""
+        icp = self.env['ir.config_parameter'].sudo()
+        param_url = (
+            icp.get_param('custom_ticket_monitoring.base_url', '')
+            or icp.get_param('custom_user_credentials.project_url', '')
+            or icp.get_param('web.base.url', '')
+        ).strip().rstrip('/')
+        if not param_url or 'localhost' in param_url or '127.0.0.1' in param_url:
+            param_url = 'https://photokinachem.techvizor.in'
+        return param_url
+
+    def get_ticket_url(self):
+        """Return the direct live ERP link to open this ticket record."""
+        self.ensure_one()
+        base_url = self._get_public_base_url()
+        action = self.env.ref('custom_ticket_monitoring.action_ticket_monitoring_all', raise_if_not_found=False)
+        if action:
+            return f"{base_url}/odoo/action-{action.id}/{self.id}"
+        return f"{base_url}/web#id={self.id}&model=ticket.monitoring&view_type=form"
+
     def _notify_assigned_owner(self):
         template = self.env.ref('custom_ticket_monitoring.email_template_ticket_assigned', raise_if_not_found=False)
         for ticket in self:

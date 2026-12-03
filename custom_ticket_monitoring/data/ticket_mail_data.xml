@@ -111,7 +111,7 @@
 
                             <!-- ACTION BUTTON -->
                             <div style="text-align: center; margin-top: 24px;">
-                                <a t-attf-href="{{ object.get_base_url() }}/web#id={{ object.id }}&amp;model=ticket.monitoring&amp;view_type=form"
+                                <a t-att-href="object.get_ticket_url()"
                                    style="background-color: #102A43; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 6px; display: inline-block;">
                                     View &amp; Manage Task in ERP
                                 </a>
@@ -224,7 +224,7 @@
 
                             <!-- ACTION BUTTON -->
                             <div style="text-align: center; margin-top: 24px;">
-                                <a t-attf-href="{{ object.get_base_url() }}/web#id={{ object.id }}&amp;model=ticket.monitoring&amp;view_type=form"
+                                <a t-att-href="object.get_ticket_url()"
                                    style="background-color: #102A43; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 6px; display: inline-block;">
                                     View &amp; Manage Task in ERP
                                 </a>
@@ -350,7 +350,7 @@
 
                             <!-- ACTION BUTTON -->
                             <div style="text-align: center; margin-top: 24px;">
-                                <a t-attf-href="{{ object.get_base_url() }}/web#id={{ object.id }}&amp;model=ticket.monitoring&amp;view_type=form"
+                                <a t-att-href="object.get_ticket_url()"
                                    style="background-color: #102A43; color: #FFFFFF; font-size: 14px; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 6px; display: inline-block;">
                                     View &amp; Verify Task in ERP
                                 </a>
@@ -358,7 +358,7 @@
 
                             <!-- CONTROLS & FOOTER NOTE -->
                             <div style="margin-top: 24px; padding-top: 14px; border-top: 1px dashed #CBD5E1; font-size: 11px; color: #64748B; line-height: 18px;">
-                                <strong>Common email footer:</strong> <a t-attf-href="{{ object.get_base_url() }}/web#id={{ object.id }}&amp;model=ticket.monitoring&amp;view_type=form" style="color: #2563EB; font-weight: 600;">[Task Link]</a> &#160;|&#160; Regards, PCPL Task Management System.<br/>
+                                <strong>Common email footer:</strong> <a t-att-href="object.get_ticket_url()" style="color: #2563EB; font-weight: 600;">[Task Link]</a> &#160;|&#160; Regards, PCPL Task Management System.<br/>
                                 <strong>Controls:</strong> Unique ID and automatic timestamps; mandatory status remarks; preserve original target; approve revised dates; verify before closure.
                             </div>
                         </td>
