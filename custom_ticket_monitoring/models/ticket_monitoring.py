@@ -66,7 +66,7 @@ class TicketMonitoring(models.Model):
     category_id = fields.Many2one(
         'ticket.category',
         string='Category / Issue Type',
-        domain="[('department_id', '=', assigned_department_id)]",
+        domain="['|', ('department_id', '=', assigned_department_id), ('department_id', '=', False)]",
         tracking=True,
     )
     subject = fields.Char(string='Subject / Short Title', required=True, tracking=True)
@@ -324,13 +324,15 @@ class TicketMonitoring(models.Model):
                 self.priority = self.category_id.default_priority
             if self.category_id.default_owner_id:
                 self.owner_id = self.category_id.default_owner_id
+            if self.category_id.description:
+                self.description = self.category_id.description
 
     @api.onchange('assigned_department_id')
     def _onchange_assigned_department_id(self):
         if self.assigned_department_id:
             if not self.owner_id and self.assigned_department_id.hod_id:
                 self.owner_id = self.assigned_department_id.hod_id
-            if self.category_id and self.category_id.department_id != self.assigned_department_id:
+            if self.category_id and self.category_id.department_id and self.category_id.department_id != self.assigned_department_id:
                 self.category_id = False
 
     # ---------------------------------------------------------
@@ -343,6 +345,10 @@ class TicketMonitoring(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('ticket.monitoring') or _('New')
             if vals.get('owner_id') and vals.get('state', 'draft') == 'draft':
                 vals['state'] = 'assigned'
+            if not vals.get('description') and vals.get('category_id'):
+                cat = self.env['ticket.category'].browse(vals['category_id'])
+                if cat.description:
+                    vals['description'] = cat.description
         tickets = super().create(vals_list)
         for t in tickets:
             t._sync_stage_from_state()

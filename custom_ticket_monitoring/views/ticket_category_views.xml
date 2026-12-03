@@ -1,5 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_ticket_category_form" model="ir.ui.view">
+        <field name="name">ticket.category.form</field>
+        <field name="model">ticket.category</field>
+        <field name="arch" type="xml">
+            <form string="Category / Issue Type">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. Digital Visiting Card, Machine Calibration..."/>
+                            <field name="department_id"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="default_priority"/>
+                            <field name="default_owner_id"/>
+                            <field name="sequence"/>
+                        </group>
+                    </group>
+                    <group string="Description / Guidance">
+                        <field name="description" nolabel="1" placeholder="Optional guidance for this task / issue type..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_ticket_category_list" model="ir.ui.view">
         <field name="name">ticket.category.list</field>
         <field name="model">ticket.category</field>
@@ -7,6 +33,7 @@
             <list string="Ticket Categories" editable="bottom">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
+                <field name="description" string="Issue Description"/>
                 <field name="department_id"/>
                 <field name="default_priority"/>
                 <field name="default_owner_id"/>
@@ -21,6 +48,7 @@
         <field name="arch" type="xml">
             <search string="Search Categories">
                 <field name="name"/>
+                <field name="description" string="Issue Description"/>
                 <field name="department_id"/>
                 <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
                 <group>

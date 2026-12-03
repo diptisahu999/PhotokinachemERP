@@ -82,7 +82,9 @@
                         <group name="left_info" string="Ticket Classification &amp; Routing">
                             <field name="origin_department_id" options="{'no_create': True}"/>
                             <field name="assigned_department_id" options="{'no_create': True}"/>
-                            <field name="category_id" options="{'no_create': True}"/>
+                            <field name="category_id"
+                                   context="{'default_department_id': assigned_department_id}"
+                                   placeholder="Select or type to create a new category..."/>
                             <field name="priority" widget="priority"/>
                             <div colspan="2" class="alert alert-light border py-2 px-3 my-1 rounded" style="font-size: 12px; background-color: #F8FAFC;">
                                 <div class="d-flex align-items-center mb-1">
@@ -119,7 +121,7 @@
                         <!-- Tab 1: Detailed Description & Evidence -->
                         <page string="Issue Details &amp; Evidence" name="description_page">
                             <group string="Detailed Description &amp; Business Impact">
-                                <field name="description" nolabel="1" placeholder="Provide complete facts, affected batches/products/machines, and immediate business impact..." style="min-height: 120px; width: 100%;"/>
+                                <field name="description" nolabel="1" colspan="2" placeholder="Provide complete facts, affected batches/products/machines, and immediate business impact..." style="min-height: 120px; width: 100%;"/>
                             </group>
                             <group string="Attached Evidence / Photos / Logs">
                                 <field name="attachment_ids" widget="many2many_binary" string="Upload Evidence"/>
