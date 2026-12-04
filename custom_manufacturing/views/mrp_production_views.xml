@@ -82,7 +82,7 @@
         </field>
     </record>
 
-    <!-- Inherit MO Work Orders Inline List View: Step #, RM Link, Target/Actual RPM, Instructions -->
+    <!-- Inherit MO Work Orders Inline List View: Step #, RM Link, Target/Actual RPM, Instructions, Always-visible Done -->
     <record id="mrp_production_workorder_tree_editable_view_mo_form_inherit_custom" model="ir.ui.view">
         <field name="name">mrp.production.work.order.list.editable.inherit.custom</field>
         <field name="model">mrp.workorder</field>
@@ -98,6 +98,56 @@
             </xpath>
             <xpath expr="//field[@name='duration']" position="after">
                 <field name="step_instruction" string="Instructions" optional="show" readonly="state in ['cancel', 'done']"/>
+            </xpath>
+            <xpath expr="//button[@name='button_finish']" position="attributes">
+                <attribute name="invisible">production_state in ('draft', 'done', 'cancel') or working_state == 'blocked' or state in ('done', 'cancel')</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Standalone Operations -> Work Orders List View -->
+    <record id="mrp_production_workorder_tree_view_inherit_custom" model="ir.ui.view">
+        <field name="name">mrp.production.work.order.list.inherit.custom</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="step_number" string="Step #" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='workcenter_id']" position="after">
+                <field name="rm_component_summary" string="RM Code / Qty" optional="show"/>
+                <field name="rpm" string="Target RPM" optional="show"/>
+                <field name="actual_rpm" string="Actual RPM" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='duration']" position="after">
+                <field name="step_instruction" string="Instructions" optional="show"/>
+            </xpath>
+            <xpath expr="//button[@name='button_finish']" position="attributes">
+                <attribute name="invisible">production_state in ('draft', 'done', 'cancel') or working_state == 'blocked' or state in ('done', 'cancel')</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Work Order Form View: Add Start / Pause / Mark Done buttons and Process Fields -->
+    <record id="mrp_production_workorder_form_view_inherit_custom" model="ir.ui.view">
+        <field name="name">mrp.production.work.order.form.inherit.custom</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_form_view_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="button_start" type="object" string="Start" class="btn-success" icon="fa-play"
+                        invisible="production_state in ('draft', 'done', 'cancel') or working_state == 'blocked' or state in ('done', 'cancel') or is_user_working"/>
+                <button name="button_pending" type="object" string="Pause" class="btn-warning" icon="fa-pause"
+                        invisible="production_state in ('draft', 'done', 'cancel') or working_state == 'blocked' or not is_user_working"/>
+                <button name="button_finish" type="object" string="Mark Done" class="btn-success" icon="fa-check"
+                        invisible="production_state in ('draft', 'done', 'cancel') or working_state == 'blocked' or state in ('done', 'cancel')"/>
+            </xpath>
+            <xpath expr="//field[@name='workcenter_id']" position="after">
+                <field name="step_number" readonly="1"/>
+                <field name="rm_component_summary" readonly="1"/>
+                <field name="rpm" readonly="state in ['cancel', 'done']"/>
+                <field name="actual_rpm" readonly="state in ['cancel', 'done']"/>
+                <field name="step_instruction" readonly="state in ['cancel', 'done']"/>
             </xpath>
         </field>
     </record>
