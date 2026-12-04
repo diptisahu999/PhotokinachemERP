@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ensure Odoo Settings / System Administrators always inherit full Ticket Administrator visibility -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('custom_ticket_monitoring.group_ticket_manager'))]"/>
+    </record>
+
+    <!-- Role & Department Record Rules (replaces base rules when not noupdate) -->
+    <record id="custom_ticket_monitoring.rule_ticket_monitoring_user" model="ir.rule">
+        <field name="name">Tickets: Own or Assigned Tickets</field>
+        <field name="domain_force">['|', '|', '|', ('user_id', '=', user.id), ('owner_id', '=', user.id), ('data_owner_id', '=', user.id), ('validation_owner_id', '=', user.id)]</field>
+    </record>
+
+    <record id="custom_ticket_monitoring.rule_ticket_monitoring_technician" model="ir.rule">
+        <field name="name">Tickets: Own + Unassigned Department Tasks</field>
+        <field name="domain_force">['|', '|', '|', '|', ('user_id', '=', user.id), ('owner_id', '=', user.id), ('data_owner_id', '=', user.id), ('validation_owner_id', '=', user.id), '&amp;', ('owner_id', '=', False), '|', '|', ('assigned_department_id.member_ids', 'in', [user.id]), ('assigned_department_id.hod_id', '=', user.id), ('assigned_department_id.sub_department_ids', 'in', user.sub_department_id.ids)]</field>
+    </record>
+
+    <record id="custom_ticket_monitoring.rule_ticket_monitoring_hod" model="ir.rule">
+        <field name="name">Tickets: HOD Department Visibility</field>
+        <field name="domain_force">['|', '|', '|', '|', '|', '|', '|', '|', '|', ('user_id', '=', user.id), ('owner_id', '=', user.id), ('data_owner_id', '=', user.id), ('validation_owner_id', '=', user.id), ('assigned_department_id.hod_id', '=', user.id), ('origin_department_id.hod_id', '=', user.id), ('assigned_department_id.member_ids', 'in', [user.id]), ('origin_department_id.member_ids', 'in', [user.id]), ('assigned_department_id.sub_department_ids', 'in', user.sub_department_id.ids), ('origin_department_id.sub_department_ids', 'in', user.sub_department_id.ids)]</field>
+    </record>
+
+    <record id="custom_ticket_monitoring.rule_ticket_monitoring_all" model="ir.rule">
+        <field name="name">Tickets: Global Cross-Department Visibility</field>
+        <field name="groups" eval="[(4, ref('custom_ticket_monitoring.group_ticket_gm')), (4, ref('custom_ticket_monitoring.group_ticket_director')), (4, ref('custom_ticket_monitoring.group_ticket_manager')), (4, ref('base.group_system'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

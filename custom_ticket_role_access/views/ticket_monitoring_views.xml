@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ticket_monitoring_form_inherit_role_access" model="ir.ui.view">
+        <field name="name">ticket.monitoring.form.inherit.role.access</field>
+        <field name="model">ticket.monitoring</field>
+        <field name="inherit_id" ref="custom_ticket_monitoring.view_ticket_monitoring_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_id']" position="replace">
+                <field name="user_id" string="Raised By" options="{'no_create': True}"
+                       groups="custom_ticket_monitoring.group_ticket_manager"/>
+                <field name="user_id" string="Raised By" options="{'no_create': True}" readonly="1"
+                       groups="!custom_ticket_monitoring.group_ticket_manager"/>
+            </xpath>
+            <xpath expr="//field[@name='owner_id']" position="attributes">
+                <attribute name="domain">[('share', '=', False)] + (['|', '|', ('ticket_department_ids', 'in', [assigned_department_id]), ('hod_department_ids', 'in', [assigned_department_id]), ('sub_department_id.ticket_department_ids', 'in', [assigned_department_id])] if assigned_department_id else [])</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Update My Tickets Action to include MIS data/validation owners -->
+    <record id="custom_ticket_monitoring.action_ticket_monitoring_my" model="ir.actions.act_window">
+        <field name="domain">['|', '|', '|', ('user_id', '=', uid), ('owner_id', '=', uid), ('data_owner_id', '=', uid), ('validation_owner_id', '=', uid)]</field>
+    </record>
+
+    <!-- Department Tickets Action -->
+    <record id="action_ticket_monitoring_department" model="ir.actions.act_window">
+        <field name="name">Department Tickets</field>
+        <field name="res_model">ticket.monitoring</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="domain">['|', '|', '|', '|', '|', ('assigned_department_id.member_ids', 'in', [uid]), ('assigned_department_id.hod_id', '=', uid), ('origin_department_id.hod_id', '=', uid), ('origin_department_id.member_ids', 'in', [uid]), ('assigned_department_id.sub_department_ids.user_ids', 'in', [uid]), ('origin_department_id.sub_department_ids.user_ids', 'in', [uid])]</field>
+        <field name="context">{'search_default_open_tickets': 1}</field>
+        <field name="search_view_id" ref="custom_ticket_monitoring.view_ticket_monitoring_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No department tasks found!</p>
+            <p>View tasks assigned to or originating from your department based on your role.</p>
+        </field>
+    </record>
+</odoo>

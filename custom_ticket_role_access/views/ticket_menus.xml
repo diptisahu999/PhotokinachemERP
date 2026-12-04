@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Restrict Root App Menu to Task Delegation Users -->
+    <record id="custom_ticket_monitoring.menu_ticket_monitoring_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_user')])]"/>
+    </record>
+
+    <!-- All Operational Tickets: sequence 5 (default landing for GM/Director/Admin), hidden from standard users -->
+    <record id="custom_ticket_monitoring.menu_ticket_all" model="ir.ui.menu">
+        <field name="sequence">5</field>
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+
+    <!-- My Tickets: sequence 10 (default landing for Employees / Supervisors / HODs) -->
+    <record id="custom_ticket_monitoring.menu_ticket_my" model="ir.ui.menu">
+        <field name="sequence">10</field>
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_user')])]"/>
+    </record>
+
+    <!-- Department Tickets Menu -->
+    <menuitem id="menu_ticket_department"
+              name="Department Tickets"
+              parent="custom_ticket_monitoring.menu_ticket_operations"
+              action="action_ticket_monitoring_department"
+              groups="custom_ticket_monitoring.group_ticket_technician"
+              sequence="15"/>
+
+    <!-- Restrict Critical (P1) & Overdue Menus to HOD+ -->
+    <record id="custom_ticket_monitoring.menu_ticket_p1" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_hod'), ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+
+    <record id="custom_ticket_monitoring.menu_ticket_overdue" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_hod'), ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+
+    <!-- Restrict MIS, Reporting & Departmental Scorecards to GM/Director/Admin/Dashboard -->
+    <record id="custom_ticket_monitoring.menu_ticket_mis" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+
+    <record id="custom_ticket_monitoring.menu_ticket_dashboard_parent" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_dashboard'), ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+
+    <record id="custom_ticket_monitoring.menu_ticket_department_overview" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('custom_ticket_monitoring.group_ticket_dashboard'), ref('custom_ticket_monitoring.group_ticket_gm'), ref('custom_ticket_monitoring.group_ticket_director'), ref('custom_ticket_monitoring.group_ticket_manager')])]"/>
+    </record>
+</odoo>

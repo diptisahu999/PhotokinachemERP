@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ticket_department_form_inherit_role_access" model="ir.ui.view">
+        <field name="name">ticket.department.form.inherit.role.access</field>
+        <field name="model">ticket.department</field>
+        <field name="inherit_id" ref="custom_ticket_monitoring.view_ticket_department_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='hod_id']" position="replace">
+                <field name="hod_id" options="{'no_create': True}"
+                       groups="custom_ticket_monitoring.group_ticket_manager"/>
+                <field name="hod_id" options="{'no_create': True}" readonly="1"
+                       groups="!custom_ticket_monitoring.group_ticket_manager"/>
+            </xpath>
+            <xpath expr="//field[@name='member_ids']" position="before">
+                <field name="sub_department_ids" widget="many2many_tags" options="{'no_create': True}"
+                       groups="custom_ticket_monitoring.group_ticket_manager"/>
+                <field name="sub_department_ids" widget="many2many_tags" readonly="1"
+                       groups="!custom_ticket_monitoring.group_ticket_manager"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
