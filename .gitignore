@@ -17,3 +17,9 @@ __pycache__/
 "__pycache__/" 
 "*.pyc" 
 *.conf
+*.dump
+data/
+product_expiry_custom/
+*.zip
+custom_product_master/
+custom_bom_import/

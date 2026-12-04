@@ -100,12 +100,7 @@ class PurchaseOrder(models.Model):
     @api.depends_context('uid')
     def _compute_is_approver(self):
         current_user = self.env.user
-        can_approve = (
-            bool(current_user.purchase_approval)
-            or current_user.has_group('purchase_approval.group_purchase_approver')
-            or current_user.has_group('purchase.group_purchase_manager')
-            or self.env.is_superuser()
-        )
+        can_approve = bool(current_user.purchase_approval) or self.env.is_superuser()
         for order in self:
             order.is_approver = can_approve
 
@@ -138,18 +133,11 @@ class PurchaseOrder(models.Model):
                 'rejection_reason': False,
             })
 
-            # Identify target approver users (users with purchase_approval allowed)
+            # Identify target approver users (users with purchase_approval enabled)
             target_users = self.env['res.users'].search([
                 ('purchase_approval', '=', True),
                 ('active', '=', True),
             ])
-            if not target_users:
-                approver_group = self.env.ref('purchase_approval.group_purchase_approver', raise_if_not_found=False)
-                manager_group = self.env.ref('purchase.group_purchase_manager', raise_if_not_found=False)
-                if approver_group and getattr(approver_group, 'user_ids', False):
-                    target_users = approver_group.user_ids
-                elif manager_group and getattr(manager_group, 'user_ids', False):
-                    target_users = manager_group.user_ids
 
             # Schedule approval activity for target users
             act_type = self.env.ref('purchase_approval.mail_activity_purchase_approval', raise_if_not_found=False)
@@ -212,15 +200,19 @@ class PurchaseOrder(models.Model):
 
     def action_approve_purchase(self):
         """
-        Authorized user approves the purchase order.
+        Authorized user approves the purchase order from the Purchase Approval page.
         Validates authority, marks as approved, records audit trail, and confirms the order.
         """
+        if not self.env.context.get('from_purchase_approval_app') and not self.env.is_superuser():
+            raise UserError(_(
+                "Purchases can only be approved from the Purchase Approval page."
+            ))
         for order in self:
             if not order.is_approver:
                 raise UserError(_(
                     "⚠️ Permission Denied\n\n"
                     "You do not have the 'Purchase Approval' permission required to approve this order.\n\n"
-                    "Only authorized managers with Purchase Approval enabled can approve or confirm purchases."
+                    "Only authorized users with Purchase Approval enabled on their user profile can approve or confirm purchases."
                 ))
 
             if order.approval_state != 'to_approve':
@@ -294,6 +286,10 @@ class PurchaseOrder(models.Model):
     def action_open_reject_wizard(self):
         """Opens the rejection reason dialog for the concerned authority."""
         self.ensure_one()
+        if not self.env.context.get('from_purchase_approval_app') and not self.env.is_superuser():
+            raise UserError(_(
+                "Purchases can only be rejected from the Purchase Approval page."
+            ))
         if not self.is_approver:
             raise UserError(_(
                 "Access Denied: You do not have 'Purchase Approval' permission to reject this purchase order."
@@ -339,10 +335,14 @@ class PurchaseOrder(models.Model):
         return super()._approval_allowed()
 
     def button_approve(self, force=False):
+        if not self.env.context.get('from_purchase_approval_app') and not self.env.is_superuser():
+            raise UserError(_(
+                "Purchases can only be approved from the Purchase Approval page."
+            ))
         for order in self:
             if not order.is_approver:
                 raise UserError(_(
-                    "Access Denied: Only users with 'Purchase Approval' allowed can approve this order."
+                    "Access Denied: Only users with 'Purchase Approval' enabled can approve this order."
                 ))
             now = fields.Datetime.now()
             order.write({
@@ -361,30 +361,15 @@ class PurchaseOrder(models.Model):
     def button_confirm(self):
         """
         Enforces approval check before confirming:
-        - If already approved: confirms normally.
-        - If not approved and current user is an authorized approver: auto-approves and confirms.
-        - If not approved and user is not an approver: blocks confirmation and instructs them to send for approval.
+        - Orders must be approved via the Purchase Approval page before confirmation.
         """
         for order in self:
             if order.approval_state != 'approved':
-                # Check if current user has authority to confirm directly
-                if order.is_approver:
-                    now = fields.Datetime.now()
-                    order.write({
-                        'approval_state': 'approved',
-                        'approved_by_id': self.env.user.id,
-                        'approval_date': now,
-                    })
-                    order.message_post(body=_(
-                        "Purchase Order confirmed directly by authorized authority <b>%s</b>."
-                    ) % self.env.user.name)
-                else:
-                    raise UserError(_(
-                        "⚠️ Approval Required\n\n"
-                        "This Purchase Order cannot be confirmed directly.\n\n"
-                        "You do not have 'Purchase Approval' rights.\n"
-                        "Please click the 'Send for Purchase Approval' button to submit it to an authorized manager."
-                    ))
+                raise UserError(_(
+                    "⚠️ Approval Required\n\n"
+                    "This Purchase Order cannot be confirmed directly from the Purchase app.\n\n"
+                    "Please click 'Send for Purchase Approval' and have an authorized user approve it from the Purchase Approval page."
+                ))
 
         return super().button_confirm()
 

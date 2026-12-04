@@ -19,29 +19,29 @@
                         invisible="not can_send_approval"
                         data-hotkey="v"/>
 
-                <!-- 2. Confirm Approval Button (Visible to authorized approvers) -->
+                <!-- 2. Confirm Approval Button (Visible ONLY on Purchase Approval page to authorized approvers) -->
                 <button name="action_approve_purchase"
                         string="Confirm Approval"
                         type="object"
                         class="btn-success oe_highlight"
-                        invisible="approval_state != 'to_approve' or not is_approver"
+                        invisible="approval_state != 'to_approve' or not is_approver or not context.get('from_purchase_approval_app', False)"
                         confirm="Confirm APPROVAL of this purchase order? It will be approved and directly confirmed into an active Purchase Order."
                         data-hotkey="a"/>
 
-                <!-- 3. Reject Button (Visible to users with Purchase Approval allowed) -->
+                <!-- 3. Reject Button (Visible ONLY on Purchase Approval page to users with Purchase Approval allowed) -->
                 <button name="action_open_reject_wizard"
                         string="Reject"
                         type="object"
                         class="btn-danger"
-                        invisible="approval_state != 'to_approve' or not is_approver"
+                        invisible="approval_state != 'to_approve' or not is_approver or not context.get('from_purchase_approval_app', False)"
                         data-hotkey="j"/>
 
-                <!-- 4. Recall Request (Requester can cancel pending submission) -->
+                <!-- 4. Recall Request (Requester can cancel pending submission from Purchase app) -->
                 <button name="action_cancel_approval_request"
                         string="Recall Request"
                         type="object"
                         class="btn-secondary"
-                        invisible="approval_state != 'to_approve'"
+                        invisible="approval_state != 'to_approve' or context.get('from_purchase_approval_app', False)"
                         help="Cancel the pending approval request and return to draft."/>
 
                 <!-- 5. Revise RFQ (For rejected purchases) -->
