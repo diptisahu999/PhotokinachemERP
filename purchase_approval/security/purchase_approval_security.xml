@@ -8,9 +8,9 @@
             <field name="comment">Users with this role can approve or reject purchase orders sent for approval.</field>
         </record>
 
-        <!-- Ensure Purchase Managers automatically inherit Approver capabilities -->
+        <!-- Do not auto-grant approver rights to Purchase Managers; rely on the User's Purchase Approval toggle -->
         <record id="purchase.group_purchase_manager" model="res.groups">
-            <field name="implied_ids" eval="[(4, ref('group_purchase_approver'))]"/>
+            <field name="implied_ids" eval="[(3, ref('group_purchase_approver'))]"/>
         </record>
     </data>
 </odoo>
