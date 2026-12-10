@@ -77,6 +77,18 @@ class MrpWorkorder(models.Model):
         default=0,
         help='Actual RPM observed/recorded during batch execution.',
     )
+    temperature = fields.Float(
+        string='Target Temp (°C)',
+        compute='_compute_process_params',
+        store=True,
+        readonly=False,
+        help='Target temperature (°C) copied from the BoM operation step.',
+    )
+    actual_temperature = fields.Float(
+        string='Actual Temp (°C)',
+        default=0.0,
+        help='Actual temperature (°C) observed/recorded during batch execution.',
+    )
     step_instruction = fields.Text(
         string='Instructions',
         compute='_compute_process_params',
@@ -102,12 +114,14 @@ class MrpWorkorder(models.Model):
             step_map = {w.id: idx for idx, w in enumerate(ordered, start=1)}
             wo.step_number = step_map.get(wo.id, len(ordered))
 
-    @api.depends('operation_id', 'operation_id.rpm', 'operation_id.step_instruction')
+    @api.depends('operation_id', 'operation_id.rpm', 'operation_id.temperature', 'operation_id.step_instruction')
     def _compute_process_params(self):
         for wo in self:
             if wo.operation_id:
                 if not wo.rpm:
                     wo.rpm = wo.operation_id.rpm
+                if not wo.temperature:
+                    wo.temperature = wo.operation_id.temperature
                 if not wo.step_instruction:
                     wo.step_instruction = wo.operation_id.step_instruction
 

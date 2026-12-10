@@ -95,6 +95,8 @@
                 <field name="rm_component_summary" string="RM Code / Qty" optional="show"/>
                 <field name="rpm" string="Target RPM" optional="show"/>
                 <field name="actual_rpm" string="Actual RPM" optional="show" readonly="state in ['cancel', 'done']"/>
+                <field name="temperature" string="Target Temp (°C)" optional="show" readonly="state in ['cancel', 'done']"/>
+                <field name="actual_temperature" string="Actual Temp (°C)" optional="show" readonly="state in ['cancel', 'done']"/>
             </xpath>
             <xpath expr="//field[@name='duration']" position="after">
                 <field name="step_instruction" string="Instructions" optional="show" readonly="state in ['cancel', 'done']"/>
@@ -118,6 +120,8 @@
                 <field name="rm_component_summary" string="RM Code / Qty" optional="show"/>
                 <field name="rpm" string="Target RPM" optional="show"/>
                 <field name="actual_rpm" string="Actual RPM" optional="show"/>
+                <field name="temperature" string="Target Temp (°C)" optional="show"/>
+                <field name="actual_temperature" string="Actual Temp (°C)" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='duration']" position="after">
                 <field name="step_instruction" string="Instructions" optional="show"/>
@@ -147,6 +151,8 @@
                 <field name="rm_component_summary" readonly="1"/>
                 <field name="rpm" readonly="state in ['cancel', 'done']"/>
                 <field name="actual_rpm" readonly="state in ['cancel', 'done']"/>
+                <field name="temperature" readonly="state in ['cancel', 'done']"/>
+                <field name="actual_temperature" readonly="state in ['cancel', 'done']"/>
                 <field name="step_instruction" readonly="state in ['cancel', 'done']"/>
             </xpath>
         </field>

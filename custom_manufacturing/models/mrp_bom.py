@@ -193,6 +193,12 @@ class MrpRoutingWorkcenter(models.Model):
         tracking=True,
         help='Target agitator / mixer RPM for this step.',
     )
+    temperature = fields.Float(
+        string='Temp (°C)',
+        default=0.0,
+        tracking=True,
+        help='Target process temperature (°C) for this step.',
+    )
     bom_line_ids = fields.One2many(
         'mrp.bom.line',
         'operation_id',

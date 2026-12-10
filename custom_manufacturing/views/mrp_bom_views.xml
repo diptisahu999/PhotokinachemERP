@@ -108,6 +108,7 @@
             <xpath expr="//field[@name='workcenter_id']" position="after">
                 <field name="rm_component_summary" string="RM Code / Desired Qty" optional="show"/>
                 <field name="rpm" string="RPM"/>
+                <field name="temperature" string="Temp (°C)" optional="show"/>
             </xpath>
             <xpath expr="//field[@name='time_cycle']" position="replace">
                 <field name="time_mode" column_invisible="True"/>
@@ -132,6 +133,7 @@
             <xpath expr="//field[@name='workcenter_id']" position="after">
                 <field name="sequence" string="Sequence"/>
                 <field name="rpm" string="Target RPM"/>
+                <field name="temperature" string="Target Temp (°C)"/>
             </xpath>
             <xpath expr="//sheet/group" position="after">
                 <group string="Step Instructions &amp; Linked RM Components">
