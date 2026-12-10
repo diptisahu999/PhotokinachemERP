@@ -69,4 +69,18 @@ if records:
     action = records.action_force_delete()
         </field>
     </record>
+
+    <!-- Server Action: Force Delete for Stock Quants / Locations (stock.quant) -->
+    <record id="action_stock_quant_force_delete" model="ir.actions.server">
+        <field name="name">Force Delete</field>
+        <field name="model_id" ref="stock.model_stock_quant"/>
+        <field name="binding_model_id" ref="stock.model_stock_quant"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('force_delete.group_force_delete'))]"/>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_force_delete()
+        </field>
+    </record>
 </odoo>

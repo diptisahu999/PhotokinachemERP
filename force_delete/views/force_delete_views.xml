@@ -33,4 +33,45 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Add Force Delete Button (Header & Row) to Inventory Reporting -> Locations List -->
+    <record id="view_stock_quant_tree_editable_inherit_force_delete" model="ir.ui.view">
+        <field name="name">stock.quant.list.editable.inherit.force.delete</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_editable"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_force_delete"
+                        string="Delete"
+                        type="object"
+                        class="btn-danger"
+                        groups="force_delete.group_force_delete"/>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <button name="action_force_delete"
+                        string="Delete"
+                        type="object"
+                        icon="fa-trash"
+                        class="btn-link text-danger"
+                        groups="force_delete.group_force_delete"
+                        title="Force Delete this row"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Add Force Delete Button to Physical Inventory List Header -->
+    <record id="view_stock_quant_tree_inventory_editable_inherit_force_delete" model="ir.ui.view">
+        <field name="name">stock.quant.inventory.list.editable.inherit.force.delete</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_inventory_editable"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_force_delete"
+                        string="Delete"
+                        type="object"
+                        class="btn-danger"
+                        groups="force_delete.group_force_delete"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
