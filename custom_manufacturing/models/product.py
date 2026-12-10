@@ -1,10 +1,44 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields
+from odoo import models, fields, api
 from odoo.tools.float_utils import float_round
 
 
 class ProductProduct(models.Model):
     _inherit = 'product.product'
+
+    @api.depends_context('bom_code_only')
+    def _compute_display_name(self):
+        """Show only the Internal Reference code for raw materials in BoM components context."""
+        if self.env.context.get('bom_code_only'):
+            rm_products = self.filtered(lambda p: p._is_bom_hidden_name_product())
+            other_products = self - rm_products
+            if other_products:
+                super(ProductProduct, other_products)._compute_display_name()
+            for product in rm_products:
+                code = (product.default_code or '').strip()
+                product.display_name = code or '-'
+            return
+        super()._compute_display_name()
+
+    def _is_bom_hidden_name_product(self):
+        """Return True for raw materials whose product name should be hidden in BoM lines."""
+        self.ensure_one()
+        code = (self.default_code or '').strip().upper()
+        if code.startswith('RM'):
+            return True
+        if code.startswith('PK'):
+            return False
+        categ_name = (self.categ_id.complete_name or self.categ_id.name or '').lower()
+        if 'packing' in categ_name:
+            return False
+        if 'raw material' in categ_name:
+            return True
+        item_group = (getattr(self, 'item_group', '') or '').lower()
+        if 'packing' in item_group:
+            return False
+        if 'raw material' in item_group:
+            return True
+        return False
 
     def _compute_bom_price(self, bom, boms_to_recompute=False):
         self.ensure_one()

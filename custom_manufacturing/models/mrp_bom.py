@@ -86,9 +86,52 @@ class MrpBom(models.Model):
             bom.bom_line_ids._compute_total_cost()
             bom._compute_bom_cost_summary()
 
+    def web_read(self, specification):
+        """Ensure BoM component product_id displays only its Internal Reference code."""
+        bom_lines_spec = specification.get('bom_line_ids')
+        if isinstance(bom_lines_spec, dict):
+            line_fields = bom_lines_spec.get('fields')
+            if isinstance(line_fields, dict) and isinstance(line_fields.get('product_id'), dict):
+                specification = dict(specification)
+                bom_lines_spec = dict(bom_lines_spec)
+                line_fields = dict(line_fields)
+                prod_spec = dict(line_fields['product_id'])
+                raw_ctx = prod_spec.get('context')
+                if raw_ctx is None or isinstance(raw_ctx, dict):
+                    ctx = dict(raw_ctx or {})
+                    ctx['bom_code_only'] = True
+                    prod_spec['context'] = ctx
+                line_fields['product_id'] = prod_spec
+                bom_lines_spec['fields'] = line_fields
+                specification['bom_line_ids'] = bom_lines_spec
+        return super().web_read(specification)
+
 
 class MrpBomLine(models.Model):
     _inherit = 'mrp.bom.line'
+
+    product_code = fields.Char(
+        string='Internal Reference',
+        related='product_id.default_code',
+        store=True,
+        readonly=True,
+        help='Internal Reference code of the component (e.g., RM0905).',
+    )
+
+    product_name = fields.Char(
+        string='Name',
+        compute='_compute_product_name',
+        store=True,
+        help='Product name for packing/other components; hidden for raw materials.',
+    )
+
+    @api.depends('product_id', 'product_id.name', 'product_id.default_code', 'product_id.categ_id')
+    def _compute_product_name(self):
+        for line in self:
+            if not line.product_id or line.product_id._is_bom_hidden_name_product():
+                line.product_name = False
+            else:
+                line.product_name = line.product_id.name
 
     currency_id = fields.Many2one(
         'res.currency',

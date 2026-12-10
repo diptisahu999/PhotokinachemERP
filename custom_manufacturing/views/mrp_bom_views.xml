@@ -12,6 +12,16 @@
                 <field name="currency_id" invisible="1"/>
             </xpath>
 
+            <!-- 0. Show Internal Reference code and Name (hidden for raw materials) columns, and code-only display on component product_id -->
+            <xpath expr="//field[@name='bom_line_ids']//list//field[@name='product_id']" position="before">
+                <field name="product_code" string="Internal Reference" optional="show"/>
+                <field name="product_name" string="Name" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='bom_line_ids']//list//field[@name='product_id']" position="attributes">
+                <attribute name="context">{'default_is_storable': True, 'bom_code_only': True}</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+
             <!-- 1. Cost column directly in the components list before product_qty -->
             <xpath expr="//field[@name='bom_line_ids']//list//field[@name='product_qty']" position="before">
                 <field name="currency_id" column_invisible="True"/>
