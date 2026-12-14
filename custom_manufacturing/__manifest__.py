@@ -18,11 +18,18 @@ Custom Manufacturing Enhancements
         'mrp',
         'stock',
         'mrp_account',
+        'web',
     ],
     'data': [
         'views/mrp_production_views.xml',
         'views/mrp_bom_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'custom_manufacturing/static/src/components/camera_image_field.xml',
+            'custom_manufacturing/static/src/components/camera_image_field.js',
+        ],
+    },
     'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': True,

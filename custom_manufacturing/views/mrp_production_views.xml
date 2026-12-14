@@ -61,6 +61,44 @@
                 </group>
                 <div class="clearfix"/>
             </xpath>
+
+            <!-- 4. Photographs tab (Batch Before & After + BoM Reference Photos) -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Photographs" name="photographs">
+                    <group string="Production Batch Photographs">
+                        <group string="Before">
+                            <field name="photo_before"
+                                   widget="camera_image"
+                                   nolabel="1"
+                                   readonly="state == 'cancel'"
+                                   options="{'size': [320, 320]}"/>
+                        </group>
+                        <group string="After">
+                            <field name="photo_after"
+                                   widget="camera_image"
+                                   nolabel="1"
+                                   readonly="state == 'cancel'"
+                                   options="{'size': [320, 320]}"/>
+                        </group>
+                    </group>
+                    <group string="BoM Reference Photographs" invisible="not bom_photo_before and not bom_photo_after">
+                        <group string="BoM Reference (Before)" invisible="not bom_photo_before">
+                            <field name="bom_photo_before"
+                                   widget="image"
+                                   nolabel="1"
+                                   readonly="1"
+                                   options="{'size': [260, 260]}"/>
+                        </group>
+                        <group string="BoM Reference (After)" invisible="not bom_photo_after">
+                            <field name="bom_photo_after"
+                                   widget="image"
+                                   nolabel="1"
+                                   readonly="1"
+                                   options="{'size': [260, 260]}"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 

@@ -20,6 +20,32 @@ class MrpProduction(models.Model):
         help='Total overall price / cost of components in this manufacturing order.',
     )
 
+    photo_before = fields.Image(
+        string='Before Photo',
+        max_width=1920,
+        max_height=1920,
+        help='Photograph captured before batch production.',
+    )
+
+    photo_after = fields.Image(
+        string='After Photo',
+        max_width=1920,
+        max_height=1920,
+        help='Photograph captured after batch production.',
+    )
+
+    bom_photo_before = fields.Image(
+        string='BoM Reference (Before)',
+        related='bom_id.photo_before',
+        readonly=True,
+    )
+
+    bom_photo_after = fields.Image(
+        string='BoM Reference (After)',
+        related='bom_id.photo_after',
+        readonly=True,
+    )
+
     @api.depends('company_id')
     def _compute_currency_id(self):
         for order in self:

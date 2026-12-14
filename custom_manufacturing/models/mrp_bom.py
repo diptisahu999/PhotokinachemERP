@@ -37,6 +37,20 @@ class MrpBom(models.Model):
         help='Sum of manual durations (in minutes) across all process operations in this BoM.',
     )
 
+    photo_before = fields.Image(
+        string='Before Photo',
+        max_width=1920,
+        max_height=1920,
+        help='Reference photograph before manufacturing/mixing.',
+    )
+
+    photo_after = fields.Image(
+        string='After Photo',
+        max_width=1920,
+        max_height=1920,
+        help='Reference photograph after manufacturing/mixing.',
+    )
+
     @api.depends('operation_ids.time_cycle_manual', 'operation_ids.time_cycle')
     def _compute_total_operation_duration(self):
         for bom in self:

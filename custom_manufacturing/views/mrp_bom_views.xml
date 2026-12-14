@@ -90,6 +90,26 @@
                     </group>
                 </group>
             </xpath>
+
+            <!-- 6. Photographs tab (Before & After with Front/Back Camera Capture) -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Photographs" name="photographs">
+                    <group>
+                        <group string="Before Manufacturing">
+                            <field name="photo_before"
+                                   widget="camera_image"
+                                   nolabel="1"
+                                   options="{'size': [320, 320]}"/>
+                        </group>
+                        <group string="After Manufacturing">
+                            <field name="photo_after"
+                                   widget="camera_image"
+                                   nolabel="1"
+                                   options="{'size': [320, 320]}"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 
