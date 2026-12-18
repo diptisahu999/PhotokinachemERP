@@ -58,29 +58,27 @@
                 <field name="state"/>
                 <field name="user_id"/>
                 <templates>
-                    <t t-name="kanban-box">
-                        <div class="oe_kanban_global_click p-2 shadow-sm border rounded">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong class="text-primary"><field name="name"/></strong>
-                                <field name="overall_result" widget="badge"
-                                       decoration-success="overall_result == 'pass'"
-                                       decoration-danger="overall_result == 'fail'"
-                                       decoration-warning="overall_result == 'pending'"/>
-                            </div>
-                            <div class="mb-1">
-                                <span class="fw-bold"><field name="product_id"/></span>
-                            </div>
-                            <div class="text-muted small mb-1">
-                                <span t-if="record.lot_id.raw_value">Lot: <field name="lot_id"/> | </span>
-                                <span>Qty: <field name="quantity"/> <field name="product_uom_id"/></span>
-                            </div>
-                            <div class="text-muted small mb-2">
-                                <span class="badge text-bg-light"><field name="qc_type"/></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center border-top pt-1 small text-muted">
-                                <span><field name="check_date"/></span>
-                                <field name="user_id" widget="many2one_avatar_user"/>
-                            </div>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-primary"><field name="name"/></strong>
+                            <field name="overall_result" widget="badge"
+                                   decoration-success="overall_result == 'pass'"
+                                   decoration-danger="overall_result == 'fail'"
+                                   decoration-warning="overall_result == 'pending'"/>
+                        </div>
+                        <div class="mb-1">
+                            <span class="fw-bold"><field name="product_id"/></span>
+                        </div>
+                        <div class="text-muted small mb-1">
+                            <span t-if="record.lot_id.raw_value">Lot: <field name="lot_id"/> | </span>
+                            <span>Qty: <field name="quantity"/> <field name="product_uom_id"/></span>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            <span class="badge text-bg-light"><field name="qc_type"/></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-1 small text-muted">
+                            <span><field name="check_date"/></span>
+                            <field name="user_id" widget="many2one_avatar_user"/>
                         </div>
                     </t>
                 </templates>
