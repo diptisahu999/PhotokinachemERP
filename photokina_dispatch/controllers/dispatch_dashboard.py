@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-from datetime import date, datetime, timedelta
-from odoo import http
+from datetime import timedelta
+from odoo import fields, http
 from odoo.http import request
 
 
@@ -12,7 +12,7 @@ class DispatchDashboard(http.Controller):
 
     def _period_domain(self, period):
         """Return extra domain filters based on selected period."""
-        today = date.today()
+        today = fields.Date.context_today(request.env.user)
         if period == 'today':
             start = today.strftime('%Y-%m-%d 00:00:00')
             return ['|', ('date_done', '>=', start), '&', ('date_done', '=', False), ('scheduled_date', '>=', start)]
@@ -28,11 +28,33 @@ class DispatchDashboard(http.Controller):
         return []  # 'all'
 
     def _base_domain(self):
-        # Include all outgoing deliveries (completed and pending, exclude draft & cancel)
+        """Include outgoing deliveries linked to active sales orders in selected companies."""
         return [
             ('picking_type_code', '=', 'outgoing'),
             ('state', 'not in', ('draft', 'cancel')),
+            ('sale_id', '!=', False),
+            ('sale_id.state', '!=', 'cancel'),
+            ('company_id', 'in', request.env.companies.ids),
         ]
+
+    def _compute_delay_info(self, picking, now_local):
+        """Return (days_delay, is_late, scheduled_local, done_local) in user's timezone."""
+        user = request.env.user
+        scheduled_local = (
+            fields.Datetime.context_timestamp(user, picking.scheduled_date)
+            if picking.scheduled_date
+            else None
+        )
+        done_local = (
+            fields.Datetime.context_timestamp(user, picking.date_done)
+            if picking.date_done
+            else None
+        )
+        reference_local = done_local if picking.state == 'done' else now_local
+        days_delay = 0
+        if scheduled_local and reference_local:
+            days_delay = max(0, (reference_local.date() - scheduled_local.date()).days)
+        return days_delay, days_delay > 0, scheduled_local, done_local
 
     # ------------------------------------------------------------------ #
     #  KPI endpoint
@@ -43,17 +65,8 @@ class DispatchDashboard(http.Controller):
         domain = self._base_domain() + self._period_domain(period)
         pickings = request.env['stock.picking'].sudo().search(domain)
         total = len(pickings)
-        late = 0
-        now = datetime.now()
-
-        for p in pickings:
-            if p.state == 'done':
-                if p.date_done and p.scheduled_date and p.date_done > p.scheduled_date:
-                    late += 1
-            else:
-                # Pending: check if already overdue compared to scheduled_date
-                if p.scheduled_date and now > p.scheduled_date:
-                    late += 1
+        now_local = fields.Datetime.context_timestamp(request.env.user, fields.Datetime.now())
+        late = sum(1 for p in pickings if self._compute_delay_info(p, now_local)[1])
 
         on_time = total - late
         on_time_pct = round(on_time / total * 100, 1) if total else 0.0
@@ -82,16 +95,10 @@ class DispatchDashboard(http.Controller):
             '8-14 Days': 0,
             '15+ Days': 0,
         }
-        now = datetime.now()
+        now_local = fields.Datetime.context_timestamp(request.env.user, fields.Datetime.now())
 
         for p in pickings:
-            delay = 0
-            if p.state == 'done':
-                if p.scheduled_date and p.date_done:
-                    delay = max(0, (p.date_done - p.scheduled_date).days)
-            else:
-                if p.scheduled_date and now > p.scheduled_date:
-                    delay = max(0, (now - p.scheduled_date).days)
+            delay, _is_late, _scheduled_local, _done_local = self._compute_delay_info(p, now_local)
 
             if delay == 0:
                 buckets['0 Days'] += 1
@@ -125,43 +132,25 @@ class DispatchDashboard(http.Controller):
             domain, order='date_done desc, scheduled_date desc', limit=1000
         )
         rows = []
-        now = datetime.now()
+        now_local = fields.Datetime.context_timestamp(request.env.user, fields.Datetime.now())
+        state_selection = dict(request.env['stock.picking']._fields['state'].selection)
 
         for p in pickings:
-            scheduled = p.scheduled_date
-            done = p.date_done
-            days_delay = 0
-            is_late = False
+            days_delay, is_late, scheduled_local, done_local = self._compute_delay_info(p, now_local)
 
             if p.state == 'done':
-                actual_date_str = done.strftime('%d/%m/%Y') if done else '-'
-                if scheduled and done:
-                    diff = (done - scheduled).days
-                    days_delay = max(0, diff)
-                    is_late = diff > 0
+                actual_date_str = done_local.strftime('%d/%m/%Y') if done_local else '-'
             else:
-                # Pending order status
-                status_label = dict(p._fields['state'].selection).get(p.state, p.state.title())
+                status_label = state_selection.get(p.state, p.state.title())
                 actual_date_str = f"Pending ({status_label})"
-                if scheduled and now > scheduled:
-                    diff = (now - scheduled).days
-                    days_delay = max(0, diff)
-                    is_late = diff > 0
 
-            # Order reference
-            order_no = ''
-            if p.sale_id:
-                order_no = p.sale_id.name
-            elif p.origin:
-                order_no = p.origin
-            else:
-                order_no = p.name
+            order_no = p.sale_id.name if p.sale_id else (p.origin or p.name)
 
             rows.append({
                 'order_no': order_no,
                 'picking_name': p.name,
                 'company': p.partner_id.name or '-',
-                'proposed_date': scheduled.strftime('%d/%m/%Y') if scheduled else '-',
+                'proposed_date': scheduled_local.strftime('%d/%m/%Y') if scheduled_local else '-',
                 'actual_date': actual_date_str,
                 'days_delay': days_delay,
                 'is_late': is_late,
