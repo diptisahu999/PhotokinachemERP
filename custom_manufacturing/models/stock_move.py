@@ -12,12 +12,12 @@ class StockMove(models.Model):
         help='Company currency for unit and total price display.',
     )
 
-    available_qty = fields.Float(
-        string='Available Qty',
-        compute='_compute_available_qty',
-        digits='Product Unit of Measure',
-        help='Current physically available quantity in stock at the source location.',
-    )
+    # available_qty = fields.Float(
+    #     string='Available Qty',
+    #     compute='_compute_available_qty',
+    #     digits='Product Unit of Measure',
+    #     help='Current physically available quantity in stock at the source location.',
+    # )
 
     unit_price = fields.Float(
         string='Unit Price',
