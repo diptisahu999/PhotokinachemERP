@@ -8,7 +8,7 @@
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
             <!-- 1. Available Quantity column after forecast availability widget -->
-            <xpath expr="//field[@name='move_raw_ids']//list//field[@name='forecast_availability']" position="after">
+            <!-- <xpath expr="//field[@name='move_raw_ids']//list//field[@name='forecast_availability']" position="after">
                 <field
                     name="available_qty"
                     string="Available Qty"
@@ -17,7 +17,7 @@
                     column_invisible="parent.state == 'cancel'"
                     decoration-danger="available_qty &lt; product_uom_qty"
                     decoration-success="available_qty &gt;= product_uom_qty"/>
-            </xpath>
+            </xpath> -->
 
             <!-- 2. Unit Price and Total Price columns after product unit of measure -->
             <xpath expr="//field[@name='move_raw_ids']//list//field[@name='product_uom'][@widget='many2one_uom']" position="after">

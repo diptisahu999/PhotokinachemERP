@@ -148,6 +148,7 @@
         <field name="name">Stock Shortages</field>
         <field name="department_id" ref="dept_inventory"/>
         <field name="default_priority">p2</field>
+        
     </record>
     <record id="cat_inv_discrepancy" model="ticket.category">
         <field name="name">Physical Stock Discrepancies</field>
